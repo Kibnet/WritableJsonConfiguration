@@ -81,3 +81,9 @@ Backups and leftover temporary files may contain secrets and must not be publish
 
 ## Communication
 Any suggestions and comments are welcome. If you want to contact me, use [Telegram](https://t.me/kibnet)
+
+## Публикация на NuGet.org
+
+Создайте и опубликуйте GitHub Release для коммита из ветки `master`. Формат тега — `vX.Y.Z` или `X.Y.Z`. Для предварительной версии добавьте суффикс и отметьте выпуск как prerelease. GitHub Actions проверит тег, соберёт пакеты и отправит их на NuGet.org через окружение `nuget`. Создание тега, push в ветку и сохранение черновика не отправляют пакеты на NuGet.org.
+
+Для проверки без публикации откройте **Actions → NuGet Trusted Publishing → Run workflow** и выберите ветку `master`. Режим **validate** собирает и проверяет пакеты, **verify** проверяет только вход в NuGet. При сбое выпуска можно повторить его запуск. Если содержимое уже опубликованной версии отличается, отправка останавливается.

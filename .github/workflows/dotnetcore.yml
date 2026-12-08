@@ -1,4 +1,4 @@
-name: NuGet Generation
+name: Build and GitHub Packages
 
 on:
   push:
@@ -17,6 +17,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
     - name: Setup .NET Core
       uses: actions/setup-dotnet@v4
       with:
@@ -29,14 +31,22 @@ jobs:
       run: dotnet test --configuration Release --no-build --no-restore
     - name: Pack library
       run: dotnet pack src/WritableJsonConfiguration/WritableJsonConfiguration.csproj --configuration Release -o out --no-build --no-restore
-    - name: Push nuget packages to Nuget registry
+    - name: Check for package source changes
       if: github.event_name == 'push'
-      run: dotnet nuget push ./out/*.nupkg --skip-duplicate --no-symbols -k ${{secrets.NUGET_TOKEN}} -s https://api.nuget.org/v3/index.json
+      id: shipping
+      env:
+        BEFORE: ${{ github.event.before }}
+      run: |
+        if git diff --quiet "$BEFORE" "$GITHUB_SHA" -- . ':!.github/workflows/*' ':!eng/nuget-release/*' ':!README*'; then
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        fi
     - name: Add GitHub registry as nuget source
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && steps.shipping.outputs.changed == 'true'
       run: dotnet nuget add source https://nuget.pkg.github.com/kibnet/index.json --name github --username kibnet --password ${{secrets.GITHUB_TOKEN}} --store-password-in-clear-text
     - name: Push nuget packages to GitHub registry
-      if: github.event_name == 'push'
+      if: github.event_name == 'push' && steps.shipping.outputs.changed == 'true'
       run: dotnet nuget push ./out/*.nupkg --skip-duplicate --no-symbols -s "github"
 
   windows-tests:
